@@ -16,7 +16,10 @@ let package = Package(
     ),
   ],
   dependencies: [
-    .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.30.6"),
+    .package(
+      url: "https://github.com/manascheema/mlx-swift",
+      revision: "390dd2ecd228af81d1494fda8cf89f065971ea7e"
+    ),
     .package(url: "https://github.com/mlalma/MLXUtilsLibrary.git", exact: "0.0.6")
   ],
   targets: [
@@ -28,7 +31,7 @@ let package = Package(
         .product(name: "MLXUtilsLibrary", package: "MLXUtilsLibrary")
      ],
      resources: [
-      .copy("../../Resources/")
+      .process("../../Resources/")
      ]
     ),
     .testTarget(
