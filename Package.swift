@@ -20,7 +20,10 @@ let package = Package(
       url: "https://github.com/manascheema/mlx-swift",
       revision: "390dd2ecd228af81d1494fda8cf89f065971ea7e"
     ),
-    .package(url: "https://github.com/mlalma/MLXUtilsLibrary.git", exact: "0.0.6")
+    .package(
+      url: "https://github.com/manascheema/MLXUtilsLibrary",
+      revision: "90582afc817036f57ec34022c46aecdb332e6e35"
+    )
   ],
   targets: [
     .target(
