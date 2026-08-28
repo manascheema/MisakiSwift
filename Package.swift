@@ -18,11 +18,11 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/manascheema/mlx-swift",
-      revision: "390dd2ecd228af81d1494fda8cf89f065971ea7e"
+      revision: "eca045da7231150045db0e233a8f5b8b83f7deb1"
     ),
     .package(
       url: "https://github.com/manascheema/MLXUtilsLibrary",
-      revision: "90582afc817036f57ec34022c46aecdb332e6e35"
+      revision: "a69c8425ad52e6ffcb0641acb5fafc24b800849d"
     )
   ],
   targets: [
