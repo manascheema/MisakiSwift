@@ -2,25 +2,38 @@ import Foundation
 import MLX
 import MLXUtilsLibrary
 
+/// The CPU implementation is safe when iOS has revoked background Metal access.
+public enum EnglishFallbackBackend {
+  case cpu
+  case mlx
+}
+
 final class EnglishFallbackNetwork {
+  private enum Model {
+    case cpu(BARTCPUModel)
+    case mlx(BARTModel)
+  }
+
   static let unknownTokenId = 3
   
   private let configuration: BARTConfig
-  private let modelWeights: [String: MLXArray]
-  private let model: BARTModel
+  var backend: EnglishFallbackBackend = .cpu
+  private let weightsURL: URL
+  private lazy var model: Model = {
+    switch backend {
+    case .cpu: return .cpu(try! BARTCPUModel(configuration: configuration, weightsURL: weightsURL))
+    case .mlx: return .mlx(BARTModel(config: configuration, weights: try! MLX.loadArrays(url: weightsURL)))
+    }
+  }()
   private let graphemeToToken: [Character: Int]
   private let tokenToPhoneme: [Int: Character]
 
-  private let british: Bool
     
-  init(british: Bool) {    
+  init(british: Bool) {
     configuration = EnglishFallbackNetwork.loadConfig(british: british)!
-    modelWeights = EnglishFallbackNetwork.loadWeights(british: british)!
-    
-    self.british = british
-    
-    self.model = BARTModel(config: configuration, weights: modelWeights)
-    
+    let name = british ? "gb_bart" : "us_bart"
+    weightsURL = Bundle.module.url(forResource: name, withExtension: "safetensors", subdirectory: "Resources")!
+
     var graphemeDict: [Character: Int] = [:]
     for (index, grapheme) in configuration.graphemeChars.enumerated() {
       graphemeDict[grapheme] = index
@@ -64,14 +77,24 @@ final class EnglishFallbackNetwork {
   }
   
   func callAsFunction(_ word: MToken) -> (phoneme: String, rating: Int) {
-    let tokenIds = graphemesToTokens(word.text)
-    let inputIds = MLXArray(tokenIds).reshaped([1, tokenIds.count])
-    let generatedIds = model.generate(inputIds: inputIds)
-    let outputText = tokensToPhonemes(generatedIds.asArray(Int.self))
-    
-    return (outputText, 1)
+    // Reserve both sequence markers in the 64-position learned embedding table.
+    let length = configuration.maxPositionEmbeddings - 2
+    let letters = Array(word.text)
+    var output = ""
+    for start in stride(from: 0, to: letters.count, by: length) {
+      let part = String(letters[start..<min(start + length, letters.count)])
+      let ids = graphemesToTokens(part)
+      switch model {
+      case .cpu(let cpu):
+        output += tokensToPhonemes(cpu.generate(ids))
+      case .mlx(let mlx):
+        let input = MLXArray(ids).reshaped([1, ids.count])
+        output += tokensToPhonemes(mlx.generate(inputIds: input).asArray(Int.self))
+      }
+    }
+    return (output, 1)
   }
-  
+
   private static func loadConfig(british: Bool) -> BARTConfig? {
     let fileName = "\(british ? "gb" : "us")_bart_config"
     
@@ -84,12 +107,4 @@ final class EnglishFallbackNetwork {
     return config
   }
   
-  private static func loadWeights(british: Bool) -> [String: MLXArray]? {
-    let fileName = "\(british ? "gb" : "us")_bart"
-    guard let url = Bundle.module.url(forResource: fileName, withExtension: "safetensors", subdirectory: "Resources"),
-          let weights = try? MLX.loadArrays(url: url) else {
-      return nil
-    }
-    return weights
-  }
 }

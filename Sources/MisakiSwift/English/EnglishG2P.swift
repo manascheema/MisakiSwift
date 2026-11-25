@@ -42,6 +42,11 @@ final public class EnglishG2P {
     let tokenRange: Range<String.Index>
   }
 
+  public convenience init(british: Bool, unk: String = "❓", fallbackBackend: EnglishFallbackBackend) {
+    self.init(british: british, unk: unk)
+    self.fallback.backend = fallbackBackend
+  }
+
   public init(british: Bool = false, unk: String = "❓") {
     self.british = british
     self.tagger = NLTagger(tagSchemes: [.nameTypeOrLexicalClass])
@@ -152,9 +157,9 @@ final public class EnglishG2P {
     linkRegex.enumerateMatches(in: input, options: [], range: fullRange) { match, _, _ in
       guard let m = match else { return }
 
-      let range = m.range
-      let start = input.index(input.startIndex, offsetBy: range.location)
-      let end = input.index(start, offsetBy: range.length)
+      guard let range = Range(m.range, in: input) else { return }
+      let start = range.lowerBound
+      let end = range.upperBound
 
       result += String(input[lastEnd..<start])
       tokens.append(contentsOf: String(input[lastEnd..<start]).split(separator: " ").map(String.init))

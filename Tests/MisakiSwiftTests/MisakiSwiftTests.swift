@@ -50,3 +50,33 @@ let texts: [(originalText: String, britishPhonetization: String, americanPhoneit
   #expect(result.contains("dˈɒlə"))    // "dollar" phoneme
   #expect(result.contains("jˈʊəɹQz"))  // "euro" phoneme
 }
+
+@Test func testUnknownNamesUseTheBundledDialectOnCPU() {
+  for (british, expected) in [
+    (false, ["klˈɔɹəvˌin", "kwˌɪzOmˈɛlvəɹə"]),
+    (true, ["klˈɔːɹəviːn", "kwˌɪzQmɛlvˈɛːɹə"])
+  ] {
+    let processor = EnglishG2P(british: british)
+    for (name, phonemes) in zip(["Kloravine", "Quyzzomelvera"], expected) {
+      let (actual, tokens) = processor.phonemize(text: name)
+      #expect(actual == phonemes)
+      #expect(tokens.first?._.rating == 1)
+    }
+  }
+}
+
+@Test func testExplicitPhonemesAfterUnicode() {
+  let processor = EnglishG2P()
+  let (_, tokens) = processor.phonemize(text: "🪴 cafe\u{0301} [a](/ˈA/) cat")
+  let custom = tokens.first { $0.text == "a" }
+  #expect(custom?.phonemes == "ˈA")
+  #expect(custom?._.rating == 5)
+}
+
+@Test func testLongUnknownWordFitsLearnedPositions() {
+  let name = String(repeating: "kloravine", count: 20)
+  let (_, tokens) = EnglishG2P().phonemize(text: name)
+  #expect(tokens.first?.text == name)
+  #expect(tokens.first?._.rating == 1)
+  #expect(tokens.first?.phonemes?.isEmpty == false)
+}
