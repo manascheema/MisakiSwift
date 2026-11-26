@@ -32,7 +32,7 @@ final class EnglishFallbackNetwork {
   init(british: Bool) {
     configuration = EnglishFallbackNetwork.loadConfig(british: british)!
     let name = british ? "gb_bart" : "us_bart"
-    weightsURL = Bundle.module.url(forResource: name, withExtension: "safetensors", subdirectory: "Resources")!
+    weightsURL = Bundle.module.url(forResource: name, withExtension: "safetensors")!
 
     var graphemeDict: [Character: Int] = [:]
     for (index, grapheme) in configuration.graphemeChars.enumerated() {
@@ -99,7 +99,7 @@ final class EnglishFallbackNetwork {
     let fileName = "\(british ? "gb" : "us")_bart_config"
     
     
-    guard let url = Bundle.module.url(forResource: fileName, withExtension: "json", subdirectory: "Resources"),
+    guard let url = Bundle.module.url(forResource: fileName, withExtension: "json"),
           let data = try? Data(contentsOf: url),
           let config = try? JSONDecoder().decode(BARTConfig.self, from: data) else {
         return nil
