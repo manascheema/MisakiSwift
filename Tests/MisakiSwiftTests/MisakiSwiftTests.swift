@@ -60,7 +60,8 @@ let texts: [(originalText: String, britishPhonetization: String, americanPhoneit
     for (name, phonemes) in zip(["Kloravine", "Quyzzomelvera"], expected) {
       let (actual, tokens) = processor.phonemize(text: name)
       #expect(actual == phonemes)
-      #expect(tokens.first?._.rating == 1)
+      let rating = tokens.first?._.rating
+      #expect(rating == 1)
     }
   }
 }
@@ -70,14 +71,16 @@ let texts: [(originalText: String, britishPhonetization: String, americanPhoneit
   let (_, tokens) = processor.phonemize(text: "🪴 cafe\u{0301} [a](/ˈA/) cat")
   let custom = tokens.first { $0.text == "a" }
   #expect(custom?.phonemes == "ˈA")
-  #expect(custom?._.rating == 5)
+  let rating = custom?._.rating
+  #expect(rating == 5)
 }
 
 @Test func testLongUnknownWordFitsLearnedPositions() {
   let name = String(repeating: "kloravine", count: 20)
   let (_, tokens) = EnglishG2P().phonemize(text: name)
   #expect(tokens.first?.text == name)
-  #expect(tokens.first?._.rating == 1)
+  let rating = tokens.first?._.rating
+  #expect(rating == 1)
   #expect(tokens.first?.phonemes?.isEmpty == false)
 }
 
